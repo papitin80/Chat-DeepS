@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat-Deeps IA</title>
+    <style>
+        /* ESTILOS BASE (TEMA OSCURO) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a252f;
+            color: white;
+            margin: 0; padding: 0; height: 100dvh;
+            display: flex; flex-direction: column; overflow: hidden;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        #splash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100dvh;
+            background-color: #1a252f; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 1000;
+            transition: opacity 0.8s ease-in-out;
+        }
+        
+        .logo-prisma {
+            width: 100px; height: 100px; margin-bottom: 20px;
+            animation: flotar 3s ease-in-out infinite;
+            filter: drop-shadow(0px 0px 15px rgba(241, 196, 15, 0.4));
+        }
+        @keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        #splash h1 { color: #f1c40f; font-size: 32px; margin: 0; text-align: center; letter-spacing: 2px; }
+        #splash p { color: #7f8c8d; font-size: 14px; margin-top: 10px; }
+
+        .puntos::after { content: ''; animation: puntos 1.5s infinite; }
+        @keyframes puntos { 0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80%, 100% { content: '...'; } }
+
+        #chat-app { display: none; flex-direction: column; height: 100dvh; background-color: #2c3e50; transition: background 0.3s; }
+
+        .header {
+            background-color: #1a252f; padding: 15px; display: flex;
+            justify-content: space-between; align-items: center; border-bottom: 2px solid #e74c3c;
+            transition: background 0.3s;
+        }
+        .header h2 { margin: 0; color: #f1c40f; font-size: 18px; display: flex; align-items: center; }
+
+        .btn-ia {
+            display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+            background-color: #e74c3c; margin-left: 10px; cursor: pointer;
+            box-shadow: 0 0 5px #e74c3c; transition: all 0.3s ease;
+        }
+        .btn-ia.conectado { background-color: #2ecc71; box-shadow: 0 0 5px #2ecc71; }
+
+        .header .reloj { color: #ecf0f1; font-size: 14px; font-weight: bold; background-color: #34495e; padding: 5px 10px; border-radius: 10px; transition: background 0.3s, color 0.3s;}
+
+        .chat-messages { flex-grow: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+        .mensaje { padding: 10px 15px; border-radius: 15px; max-width: 85%; font-size: 15px; line-height: 1.4; word-wrap: break-word; transition: background 0.3s, color 0.3s; }
+        .mensaje-bot { background-color: #5d6d7e; align-self: flex-start; border-bottom-left-radius: 0; border-left: 3px solid #f1c40f; }
+        .mensaje-user { background-color: #2980b9; align-self: flex-end; border-bottom-right-radius: 0; color: white; }
+
+        .error-burbuja { animation: parpadeoRojo 0.4s 7; }
+        @keyframes parpadeoRojo {
+            0% { background-color: #e74c3c; color: white; border-left-color: #c0392b; }
+            50% { background-color: #5d6d7e; color: white; border-left-color: #f1c40f; }
+            100% { background-color: #e74c3c; color: white; border-left-color: #c0392b; }
+        }
+
+        .pensando { font-style: italic; color: #bdc3c7; font-size: 13px; }
+
+        .chat-input { background-color: #1a252f; padding: 10px; display: flex; gap: 8px; border-top: 1px solid #34495e; padding-bottom: 15px; transition: background 0.3s; align-items: center;}
+        .chat-input input { flex-grow: 1; padding: 12px; border-radius: 20px; border: none; background-color: #2c3e50; color: white; font-size: 15px; outline: none; transition: background 0.3s, color 0.3s;}
+        .chat-input input::placeholder { color: #7f8c8d; }
+        
+        .btn-enviar { 
+            background-color: #e74c3c; color: white; border: none; border-radius: 50%; 
+            width: 45px; height: 45px; cursor: pointer; display: flex; justify-content: center; align-items: center;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        .btn-enviar.btn-lleno { background-color: #2ecc71; }
+        .btn-enviar:active { transform: scale(0.95); }
+
+        #support-screen, #commands-screen, #provider-screen { display: none; flex-direction: column; height: 100dvh; background-color: #1a252f; padding: 20px; box-sizing: border-box; overflow-y: auto; transition: background 0.3s;}
+        .support-header { display: flex; align-items: center; margin-bottom: 20px; }
+        .btn-volver { background-color: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-right: 15px; }
+        .support-header h2 { margin: 0; color: #f1c40f; font-size: 20px; }
+        .support-content { background-color: #2c3e50; padding: 20px; border-radius: 10px; border-left: 4px solid #f1c40f; transition: background 0.3s, color 0.3s; margin-bottom: 20px;}
+        .support-content h3 { color: #f1c40f; margin-top: 0; }
+        .support-content p { font-size: 15px; line-height: 1.6; color: #ecf0f1; }
+        
+        .contacto-item { display: flex; align-items: center; background-color: #34495e; padding: 12px; border-radius: 8px; margin-bottom: 10px; text-decoration: none; color: white; transition: background 0.2s; font-weight: bold; }
+        .contacto-item:hover { background-color: #3d566e; }
+        .contacto-item svg { margin-right: 10px; width: 24px; height: 24px; fill: #2ecc71; }
+        .contacto-item.correo svg { fill: #3498db; }
+        .contacto-item.telegram svg { fill: #0088cc; }
+        .contacto-item.facebook svg { fill: #1877f2; }
+
+        .btn-comandos { background-color: #f39c12; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; width: 100%; margin-top: 15px; }
+        .lista-comandos { list-style: none; padding: 0; margin: 0; }
+        .lista-comandos li { padding: 10px 0; border-bottom: 1px solid #34495e; color: #ecf0f1; font-size: 14px;}
+        .lista-comandos li:last-child { border-bottom: none; }
+        .lista-comandos strong { color: #f1c40f; display: block; margin-bottom: 3px; font-size: 15px;}
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 14px; color: #bdc3c7; margin-bottom: 5px; }
+        .password-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 5px; border: none; font-size: 14px; background-color: #34495e; color: white; outline: none; box-sizing: border-box;}
+        .password-wrapper input { padding-right: 40px; }
+        .ojo-icono { position: absolute; right: 10px; cursor: pointer; font-size: 18px; color: #bdc3c7; user-select: none; }
+        
+        .btn-guardar { background-color: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; width: 100%; margin-top: 10px; margin-bottom: 20px;}
+
+        body.light-theme { background-color: #f5f6fa; color: #2f3640; }
+        body.light-theme #chat-app { background-color: #f5f6fa; }
+        body.light-theme .header { background-color: #dcdde1; border-bottom: 2px solid #e74c3c; }
+        body.light-theme .header h2 { color: #c0392b; }
+        body.light-theme .header .reloj { background-color: #f5f6fa; color: #2f3640; border: 1px solid #bdc3c7; }
+        body.light-theme .mensaje-bot { background-color: #ffffff; color: #2f3640; border-left: 3px solid #e67e22; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        body.light-theme .mensaje-user { background-color: #2ecc71; color: #ffffff; } 
+        body.light-theme .chat-input { background-color: #dcdde1; border-top: 1px solid #bdc3c7; }
+        body.light-theme .chat-input input { background-color: #ffffff; color: #2f3640; border: 1px solid #bdc3c7; }
+        body.light-theme #support-screen, body.light-theme #commands-screen, body.light-theme #provider-screen { background-color: #f5f6fa; }
+        body.light-theme .support-content { background-color: #ffffff; color: #2f3640; border-left: 4px solid #e67e22; box-shadow: 0 2px 5px rgba(0,0,0,0.1);}
+        body.light-theme .support-content p { color: #2f3640; }
+        body.light-theme .contacto-item { background-color: #ecf0f1; color: #2f3640; }
+        body.light-theme .contacto-item:hover { background-color: #dcdde1; }
+        body.light-theme .lista-comandos li { border-bottom: 1px solid #dcdde1; color: #2f3640;}
+        body.light-theme .lista-comandos strong { color: #d35400; }
+        body.light-theme .form-group label { color: #7f8c8d; }
+        body.light-theme .form-group input, body.light-theme .form-group select { background-color: #ecf0f1; color: #2f3640; border: 1px solid #bdc3c7; }
+        body.light-theme .ojo-icono { color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <svg class="logo-prisma" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#00d2ff;stop-opacity:0.8" />
+                    <stop offset="100%" style="stop-color:#3a7bd5;stop-opacity:0.2" />
+                </linearGradient>
+                <linearGradient id="grad2" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#f1c40f;stop-opacity:0.7" />
+                    <stop offset="100%" style="stop-color:#e74c3c;stop-opacity:0.1" />
+                </linearGradient>
+            </defs>
+            <polygon points="50,10 90,80 50,95" fill="url(#grad1)" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.8"/>
+            <polygon points="50,10 10,80 50,95" fill="url(#grad2)" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.8"/>
+            <polygon points="50,10 90,80 10,80" fill="rgba(255,255,255,0.1)" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.8"/>
+            <line x1="50" y1="10" x2="50" y2="95" stroke="#ffffff" stroke-width="1" stroke-opacity="0.4" />
+        </svg>
+        <h1>Chat-Deeps IA</h1>
+        <p class="puntos">Iniciando sistema</p>
+    </div>
+
+    <div id="chat-app">
+        <div class="header">
+            <h2>Chat-Deeps IA <span id="btn-ia" class="btn-ia" title="Toca para conectar/desconectar IA" onclick="toggleConexion()"></span></h2>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span id="indicador-tema" style="font-size: 18px;"></span>
+                <div class="reloj" id="reloj-hora">00:00</div>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="historial"></div>
+
+        <div class="chat-input">
+            <input type="text" id="input-texto" placeholder="Escribe un mensaje..." oninput="cambiarColorBoton()" onkeypress="if(event.key === 'Enter') enviarMensaje()">
+            <button id="btn-enviar" class="btn-enviar" onclick="enviarMensaje()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+        </div>
+    </div>
+
+    <div id="provider-screen">
+        <div class="support-header">
+            <button class="btn-volver" onclick="volverAlChat()">⬅ Volver</button>
+            <h2>Proveedor de IA</h2>
+        </div>
+        <div class="support-content">
+            <p>Configura las claves de tus proveedores. La app intentará conectar en este orden: LLM7 ➡ Z.ai ➡ Otros.</p>
+            
+            <h3>LLM7 (Principal)</h3>
+            <div class="form-group">
+                <label>Clave API (LLM7)</label>
+                <div class="password-wrapper">
+                    <input type="password" id="llm7-key" placeholder="Pega tu clave de LLM7 aquí (opcional)">
+                    <span class="ojo-icono" onclick="togglePassword('llm7-key', this)">👁️</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Modelo (LLM7)</label>
+                <input type="text" id="llm7-model" placeholder="fast">
+            </div>
+
+            <h3>Z.ai (Respaldo)</h3>
+            <div class="form-group">
+                <label>Clave API (Z.ai)</label>
+                <div class="password-wrapper">
+                    <input type="password" id="zai-key" placeholder="Pega tu clave de Z.ai aquí">
+                    <span class="ojo-icono" onclick="togglePassword('zai-key', this)">👁️</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Modelo (Z.ai)</label>
+                <input type="text" id="zai-model" placeholder="glm-4-flash">
+            </div>
+
+            <h3>Otros Proveedores (Opcional)</h3>
+            <div class="form-group">
+                <label>Nombre</label>
+                <input type="text" id="other-name" placeholder="Ej: OpenRouter">
+            </div>
+            <div class="form-group">
+                <label>URL de la API</label>
+                <input type="text" id="other-url" placeholder="https://api.ejemplo.com/v1/chat/completions">
+            </div>
+            <div class="form-group">
+                <label>Clave API</label>
+                <div class="password-wrapper">
+                    <input type="password" id="other-key" placeholder="Pega tu clave aquí">
+                    <span class="ojo-icono" onclick="togglePassword('other-key', this)">👁️</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Modelo</label>
+                <input type="text" id="other-model" placeholder="Ej: gpt-3.5-turbo">
+            </div>
+
+            <button class="btn-guardar" onclick="guardarProveedor()">Guardar Configuración</button>
+        </div>
+    </div>
+
+    <div id="support-screen">
+        <div class="support-header">
+            <button class="btn-volver" onclick="volverAlChat()">⬅ Volver</button>
+            <h2>Soporte Técnico</h2>
+        </div>
+        <div class="support-content">
+            <h3>¿Quiénes somos?</h3>
+            <p>Esta aplicación fue creada y diseñada por <strong>Maidél (alias Papitín)</strong>, técnico de laboratorio clínico y apasionado del taller, en colaboración con <strong>DeepS</strong>, su asistente de Inteligencia Artificial.</p>
+            <p>Nuestro objetivo es crear herramientas útiles, ligeras y funcionales para el día a día en el taller y el estudio.</p>
+            <br>
+            <h3>Contacto</h3>
+            <p>Si tienes algún problema, sugerencia o simplemente quieres saludar, puedes contactarnos por:</p>
+            
+            <a href="https://wa.me/5353774331" target="_blank" class="contacto-item">
+                <svg viewBox="0 0 24 24"><path d="M12.031 21.063c-1.636 0-3.234-.42-4.635-1.211l-5.148 1.349 1.378-5.021c-.865-1.456-1.32-3.107-1.32-4.811 0-5.328 4.334-9.662 9.662-9.662 5.328 0 9.662 4.334 9.662 9.662 0 5.328-4.334 9.662-9.662 9.662zM12.031 2.974c-4.603 0-8.347 3.744-8.347 8.347 0 1.634.48 3.193 1.388 4.537l-.82 2.989 3.061-.803c1.299.806 2.811 1.23 4.369 1.23 4.603 0 8.348-3.744 8.348-8.348 0-4.603-3.745-8.347-8.348-8.347z"/></svg>
+                Contactar por WhatsApp
+            </a>
+
+            <a href="mailto:papitin8010@gmail.com" class="contacto-item correo">
+                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                Enviar un Correo
+            </a>
+
+            <a href="https://t.me/@Maidel8010" target="_blank" class="contacto-item telegram">
+                <svg viewBox="0 0 24 24"><path d="M9.04 15.47l-.38 5.4c.54 0 .78-.23 1.07-.51l2.58-2.48 5.34 3.92c.98.54 1.68.26 1.92-.91L21.84 5.1c.32-1.46-.53-2.03-1.48-1.68L2.5 10.5c-1.4.55-1.38 1.33-.24 1.68l4.54 1.42L17.4 7.4c.5-.33.96-.15.58.18L9.04 15.47z"/></svg>
+                Contactar por Telegram
+            </a>
+            
+            <a href="https://facebook.com/Maidl Smith" target="_blank" class="contacto-item facebook">
+                <svg viewBox="0 0 24 24"><path d="M12 2.04c-5.5 0-10 4.49-10 10.02 0 5 3.66 9.15 8.44 9.9v-7H7.9v-2.9h2.54V9.85c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.23.19 2.23.19v2.47h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.45 2.9h-2.33v7a10 10 0 0 0 8.44-9.9c0-5.53-4.5-10.02-10-10.02z"/></svg>
+                Contactar por Facebook
+            </a>
+
+            <button class="btn-comandos" onclick="irAComandos()">Ver Comandos de Ayuda ➡</button>
+        </div>
+    </div>
+
+    <div id="commands-screen">
+        <div class="support-header">
+            <button class="btn-volver" onclick="volverAlSoporte()">⬅ Volver</button>
+            <h2>Comandos de Ayuda</h2>
+        </div>
+        <div class="support-content">
+            <ul class="lista-comandos">
+                <li><strong>busca / buscar / buscame [texto]</strong> Abre Google para buscar lo que le pidas.</li>
+                <li><strong>limpiar / limpiar pantalla / borrar</strong> Borra todos los mensajes del chat.</li>
+                <li><strong>ayuda / sos / s.o.s</strong> Abre la pantalla de Soporte Técnico.</li>
+                <li><strong>proveedor / configuración de ia</strong> Abre la configuración de las APIs.</li>
+                <li><strong>tema / thema</strong> Cambia entre Claro, Oscuro y Automático (7:30 AM a 7:30 PM).</li>
+                <li><strong>suma [num] + [num]</strong> Suma los dos números (Ej: suma 5+5).</li>
+                <li><strong>resta [num] - [num]</strong> Resta los dos números (Ej: resta 10-5).</li>
+                <li><strong>multiplica [num] * [num]</strong> Multiplica los números (Ej: multiplica 5*5).</li>
+                <li><strong>divide [num] / [num]</strong> Divide los números (Ej: divide 25/5).</li>
+                <li><strong>hora / que hora es</strong> Te dice la hora exacta del sistema.</li>
+                <li><strong>me llamo [nombre] / soy [nombre]</strong> Guarda tu nombre en la memoria local.</li>
+                <li><strong>como me llamo / quien soy</strong> Te recuerda el nombre que guardaste.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let listaNombres = [];
+        let modoAPI = false;
+        let esperandoNombre = false;
+        
+        // Variables de Proveedor
+        let llm7Key = localStorage.getItem('llm7Key') || "unused";
+        let llm7Model = localStorage.getItem('llm7Model') || "fast";
+        let zaiKey = localStorage.getItem('zaiKey') || "abc36507e34b41f09b1838cb3ec9a993.f7HjL6DzqVs81PO7";
+        let zaiModel = localStorage.getItem('zaiModel') || "glm-4-flash";
+        let otherName = localStorage.getItem('otherName') || "";
+        let otherUrl = localStorage.getItem('otherUrl') || "";
+        let otherKey = localStorage.getItem('otherKey') || "";
+        let otherModel = localStorage.getItem('otherModel') || "";
+
+        const PROXY_URL = "https://papitin-proxy-ia.papitin8010.workers.dev/?url=";
+
+        function normalizar(txt) { return txt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+        function azar(opciones) { return opciones[Math.floor(Math.random() * opciones.length)]; }
+
+        function actualizarReloj() {
+            let ahora = new Date();
+            let hora = ahora.getHours().toString().padStart(2, '0');
+            let minutos = ahora.getMinutes().toString().padStart(2, '0');
+            document.getElementById('reloj-hora').textContent = `${hora}:${minutos}`;
+        }
+        setInterval(actualizarReloj, 1000);
+        actualizarReloj();
+
+        function aplicarTema() {
+            let tema = localStorage.getItem('temaDeeps') || 'oscuro';
+            document.body.classList.remove('light-theme');
+            let emoji = '🌙'; // por defecto oscuro
+
+            if (tema === 'claro') {
+                document.body.classList.add('light-theme');
+                emoji = '☀️';
+            } else if (tema === 'auto') {
+                emoji = '🌓';
+                let ahora = new Date();
+                let h = ahora.getHours();
+                let m = ahora.getMinutes();
+                let esDeDia = (h > 7 || (h === 7 && m >= 30)) && (h < 19 || (h === 19 && m < 30));
+                if (esDeDia) document.body.classList.add('light-theme');
+            }
+            
+            let indicador = document.getElementById('indicador-tema');
+            if (indicador) indicador.textContent = emoji;
+        }
+
+        setInterval(aplicarTema, 60000);
+
+        window.onload = function() {
+            aplicarTema();
+            // Cargar config del proveedor
+            document.getElementById('llm7-key').value = llm7Key;
+            document.getElementById('llm7-model').value = llm7Model;
+            document.getElementById('zai-key').value = zaiKey;
+            document.getElementById('zai-model').value = zaiModel;
+            document.getElementById('other-name').value = otherName;
+            document.getElementById('other-url').value = otherUrl;
+            document.getElementById('other-key').value = otherKey;
+            document.getElementById('other-model').value = otherModel;
+
+            setTimeout(() => {
+                let splash = document.getElementById('splash');
+                splash.style.opacity = '0';
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                    document.getElementById('chat-app').style.display = 'flex';
+                    agregarMensaje("¡Hola...! Bienvenido a nuestro chat. ¿Puedo ayudarte?", "bot");
+                }, 800);
+            }, 3000);
+        };
+
+        function togglePassword(id, icono) {
+            let input = document.getElementById(id);
+            if (input.type === "password") {
+                input.type = "text";
+                icono.textContent = "🙈";
+            } else {
+                input.type = "password";
+                icono.textContent = "👁️";
+            }
+        }
+
+        function cambiarColorBoton() {
+            let input = document.getElementById('input-texto');
+            let btn = document.getElementById('btn-enviar');
+            if (input.value.trim().length > 0) {
+                btn.classList.add('btn-lleno');
+            } else {
+                btn.classList.remove('btn-lleno');
+            }
+        }
+
+        function toggleConexion() {
+            modoAPI = !modoAPI;
+            let btn = document.getElementById('btn-ia');
+            if (modoAPI) {
+                btn.classList.add('conectado');
+                agregarMensaje("🔌🌎 Intentando conectar a la IA real. Asegúrate de tener internet.", "bot");
+            } else {
+                btn.classList.remove('conectado');
+                agregarMensaje("🔌❎ IA desconectada. Usando cerebro local.", "bot");
+            }
+        }
+
+        function volverAlChat() {
+            document.getElementById('support-screen').style.display = 'none';
+            document.getElementById('commands-screen').style.display = 'none';
+            document.getElementById('provider-screen').style.display = 'none';
+            document.getElementById('chat-app').style.display = 'flex';
+        }
+
+        function irAComandos() {
+            document.getElementById('support-screen').style.display = 'none';
+            document.getElementById('commands-screen').style.display = 'flex';
+        }
+
+        function volverAlSoporte() {
+            document.getElementById('commands-screen').style.display = 'none';
+            document.getElementById('support-screen').style.display = 'flex';
+        }
+
+        function irAProveedor() {
+            document.getElementById('chat-app').style.display = 'none';
+            document.getElementById('provider-screen').style.display = 'flex';
+        }
+
+        function guardarProveedor() {
+            llm7Key = document.getElementById('llm7-key').value.trim() || "unused";
+            llm7Model = document.getElementById('llm7-model').value.trim() || "fast";
+            zaiKey = document.getElementById('zai-key').value.trim();
+            zaiModel = document.getElementById('zai-model').value.trim() || "glm-4-flash";
+            otherName = document.getElementById('other-name').value.trim();
+            otherUrl = document.getElementById('other-url').value.trim();
+            otherKey = document.getElementById('other-key').value.trim();
+            otherModel = document.getElementById('other-model').value.trim();
+
+            localStorage.setItem('llm7Key', llm7Key);
+            localStorage.setItem('llm7Model', llm7Model);
+            localStorage.setItem('zaiKey', zaiKey);
+            localStorage.setItem('zaiModel', zaiModel);
+            localStorage.setItem('otherName', otherName);
+            localStorage.setItem('otherUrl', otherUrl);
+            localStorage.setItem('otherKey', otherKey);
+            localStorage.setItem('otherModel', otherModel);
+
+            alert("Configuración guardada con éxito.");
+            volverAlChat();
+        }
+
+        async function enviarMensaje() {
+            let input = document.getElementById('input-texto');
+            let texto = input.value.trim();
+            if (texto === "") return;
+
+            agregarMensaje(texto, "user");
+            input.value = "";
+            cambiarColorBoton();
+
+            let idPensando = "pensando-" + Date.now();
+            agregarMensaje("🤔💬  pensando...", "bot", idPensando, "pensando");
+
+            let respuesta = await generarRespuesta(texto);
+
+            let msgPensando = document.getElementById(idPensando);
+            if (msgPensando) msgPensando.remove();
+            
+            if (typeof respuesta === 'object' && respuesta.error) {
+                agregarMensaje(respuesta.texto, "bot", null, "error-burbuja");
+            } else if (respuesta !== null) {
+                agregarMensaje(respuesta, "bot");
+            }
+        }
+
+        function agregarMensaje(texto, remitente, id = null, claseExtra = "") {
+            let historial = document.getElementById('historial');
+            let divMensaje = document.createElement('div');
+            divMensaje.className = `mensaje mensaje-${remitente} ${claseExtra}`;
+            if (id) divMensaje.id = id;
+            divMensaje.textContent = texto;
+            historial.appendChild(divMensaje);
+            historial.scrollTop = historial.scrollHeight;
+        }
+
+        async function conectarIA(texto) {
+            // 1. Intentar con LLM7 (DIRECTO)
+            if (llm7Key) {
+                try {
+                    let targetURL = "https://api.llm7.io/v1/chat/completions";
+                    let response = await fetch(targetURL, {
+                        method: "POST",
+                        headers: { 
+                            "Content-Type": "application/json", 
+                            "Authorization": `Bearer ${llm7Key}` 
+                        },
+                        body: JSON.stringify({ 
+                            model: llm7Model, 
+                            messages: [{role: "user", content: texto}], 
+                            temperature: 0.7 
+                        })
+                    });
+                    if (response.ok) {
+                        let data = await response.json();
+                        return data.choices[0].message.content;
+                    } else {
+                        let errorText = await response.text();
+                        console.log("LLM7 error:", errorText);
+                    }
+                } catch (e) {
+                    console.log("LLM7 falló, intentando Z.ai...");
+                }
+            }
+
+            // 2. Intentar con Z.ai (VÍA PROXY)
+            if (zaiKey) {
+                try {
+                    let targetURL = "https://api.z.ai/api/paas/v4/chat/completions";
+                    let response = await fetch(PROXY_URL + encodeURIComponent(targetURL), {
+                        method: "POST",
+                        headers: { 
+                            "Content-Type": "application/json", 
+                            "Authorization": `Bearer ${zaiKey}` 
+                        },
+                        body: JSON.stringify({ 
+                            model: zaiModel, 
+                            messages: [{role: "user", content: texto}], 
+                            temperature: 0.7 
+                        })
+                    });
+                    if (response.ok) {
+                        let data = await response.json();
+                        return data.choices[0].message.content;
+                    } else {
+                        let errorText = await response.text();
+                        console.log("Z.ai error:", errorText);
+                    }
+                } catch (e) {
+                    console.log("Z.ai falló, intentando Otros...");
+                }
+            }
+
+            // 3. Intentar con Otros (VÍA PROXY)
+            if (otherUrl && otherKey) {
+                try {
+                    let response = await fetch(PROXY_URL + encodeURIComponent(otherUrl), {
+                        method: "POST",
+                        headers: { 
+                            "Content-Type": "application/json", 
+                            "Authorization": `Bearer ${otherKey}` 
+                        },
+                        body: JSON.stringify({ 
+                            model: otherModel, 
+                            messages: [{role: "user", content: texto}], 
+                            temperature: 0.7 
+                        })
+                    });
+                    if (response.ok) {
+                        let data = await response.json();
+                        return data.choices[0].message.content;
+                    }
+                } catch (e) {
+                    console.log("Otros falló también.");
+                }
+            }
+
+            // Si todos fallan
+            modoAPI = false;
+            document.getElementById('btn-ia').classList.remove('conectado');
+            return { error: true, texto: `🔌⛔ Error de conexión: No se pudo contactar con ningún proveedor (LLM7, Z.ai u Otros). Revisa tu internet o la configuración.` };
+        }
+
+        async function generarRespuesta(texto) {
+            let t = normalizar(texto);
+
+            // --- COMANDOS DE SISTEMA ---
+            if (t === "thema" || t === "cambia thema" || t === "cambiar thema" || t === "themas" || t === "cambia temas" || t === "tema" || t === "cambiar tema" || t === "cambia el tema" || t === "cambia el thema") {
+                let temaActual = localStorage.getItem('temaDeeps') || 'oscuro';
+                if (temaActual === 'oscuro') {
+                    localStorage.setItem('temaDeeps', 'claro');
+                    aplicarTema();
+                    return "👍 He cambiado al tema CLARO. ☀️";
+                } else if (temaActual === 'claro') {
+                    localStorage.setItem('temaDeeps', 'auto');
+                    aplicarTema();
+                    return "👍 He cambiado al tema AUTOMÁTICO.🌓";
+                } else {
+                    localStorage.setItem('temaDeeps', 'oscuro');
+                    aplicarTema();
+                    return "👍 He cambiado al tema OSCURO. 🌙";
+                }
+            }
+
+            if (t === "proveedor" || t === "proveedor ia" || t === "proveedor de ia" || t === "proveedor de la ia" || t === "proveedores" || t === "proveedores ia" || t === "proveedores de ia" || t === "configura la ia" || t === "configurar ia" || t === "configura la ia" || t === "configurar la ia" || t === "configuración de ia" || t === "configuracion de ia") {
+                irAProveedor();
+                return null;
+            }
+
+            if (t === "ayuda" || t === "ayudas" || t === "ayudame" || t === "help" || t === "contactar" || t === "contactarlos" || t === "soporte" || t === "soportes" || t === "soporte tecnico" || t === "sos" || t === "s.o.s") {
+                document.getElementById('chat-app').style.display = 'none';
+                document.getElementById('support-screen').style.display = 'flex';
+                return null; 
+            }
+
+            if (t.includes("limpiar pantalla") || t.includes("limpiar chat") || t.includes("limpiar todo") || t.includes("borrar pantalla") || t.includes("borrar chat") || t.includes("borrar todo") || t === "limpiar" || t === "borrar") {
+                document.getElementById('historial').innerHTML = "";
+                return "Chat limpiado. 👍";
+            }
+
+            if (t.includes("hora") || t === "hora actual" || t.includes("que hora es") || t.includes("dime la hora")) {
+                let ahora = new Date();
+                return `Son las ⏰: ${ahora.getHours()}:${ahora.getMinutes().toString().padStart(2, '0')}:${ahora.getSeconds().toString().padStart(2, '0')}`;
+            }
+
+            // --- MATEMÁTICAS ---
+            let sumaMatch = t.match(/suma\s+(\d+)\s*\+\s*(\d+)/);
+            if (sumaMatch) return `La suma de ${sumaMatch[1]} + ${sumaMatch[2]} es igual a: ${parseInt(sumaMatch[1]) + parseInt(sumaMatch[2])}`;
+            let restaMatch = t.match(/resta\s+(\d+)\s*\-\s*(\d+)/);
+            if (restaMatch) return `La resta de ${restaMatch[1]} - ${restaMatch[2]} es igual a: ${parseInt(restaMatch[1]) - parseInt(restaMatch[2])}`;
+            let multMatch = t.match(/multiplica\s+(\d+)\s*[\*x]\s*(\d+)/);
+            if (multMatch) return `La multiplicación de ${multMatch[1]} x ${multMatch[2]} es igual a: ${parseInt(multMatch[1]) * parseInt(multMatch[2])}`;
+            let divMatch = t.match(/divide\s+(\d+)\s*\/\s*(\d+)/);
+            if (divMatch) {
+                if (parseInt(divMatch[2]) === 0) return { error: true, texto: "No se puede dividir por cero." };
+                return `La división de ${divMatch[1]} / ${divMatch[2]} es: ${(parseInt(divMatch[1]) / parseInt(divMatch[2])).toFixed(2)}`;
+            }
+
+            if (t.startsWith("busca ") || t.startsWith("buscar ") || t.startsWith("buscame ")) {
+                let termino = texto.substring(texto.indexOf(" ") + 1);
+                if (termino.length > 0) {
+                    setTimeout(() => { window.open(`https://www.google.com/search?q=${encodeURIComponent(termino)}`, '_blank'); }, 500);
+                    return `👀 Buscando "${termino}" en Google... 🔎`;
+                }
+            }
+
+            // --- MEMORIA ---
+            if (esperandoNombre) {
+                let nombreExtraido = texto.trim();
+                let prefijos = ["me llamo ", "soy ", "mi nombre es ", "puedes llamarme ", "puedes decirme ", "me dicen "];
+                prefijos.forEach(p => { if (normalizar(nombreExtraido).startsWith(p)) nombreExtraido = nombreExtraido.substring(p.length); });
+                nombreExtraido = nombreExtraido.charAt(0).toUpperCase() + nombreExtraido.slice(1);
+                listaNombres.push(nombreExtraido);
+                esperandoNombre = false;
+                return `¡Encantada de conocerte, ${nombreExtraido}! He guardado tu nombre en mi memoria.`;
+            }
+
+            if (t.includes("no soy papitin") || t.includes("no soy maidel") || t.includes("yo no soy papitin")) {
+                esperandoNombre = true;
+                return "¡Aahh!, disculpame... ¿Y cómo te llamas?";
+            }
+
+            if (t.startsWith("me llamo ") || t.startsWith("soy ") || t.startsWith("mi nombre es ") || t.startsWith("yo me llamo ") || t.startsWith("yo soy ") || t.startsWith("digame ") || t.startsWith("me dice") || t.startsWith("me dices") || t.startsWith("me dicen") || t.startsWith("a mi digame") || t.startsWith("a mi me dice") || t.startsWith("a mi me dicen")) {
+                let nombreExtraido = texto.split(" ")[2] || texto.split(" ")[1];
+                if (nombreExtraido) {
+                    nombreExtraido = nombreExtraido.charAt(0).toUpperCase() + nombreExtraido.slice(1);
+                    if (!listaNombres.includes(nombreExtraido)) listaNombres.push(nombreExtraido);
+                    return `¡Encantada de conocerte, ${nombreExtraido}! Lo guardaré en mi memoria.`;
+                }
+            }
+
+            if (t.includes("como me llamo") || t.includes("sabes mi nombre") || t.includes("sabes quien soy") || t.includes("dime mi nombre") || t.includes("cual es mi nombre") || t.includes("quien soy") || t.includes("quien te escribe") || t.includes("quien te esta escribiendo") || t.includes("dime quien soy") || t.includes("dime quien escribe") || t.includes("dime quien te escribe") || t.includes("dime quien te esta escribiendo")) {
+                if (listaNombres.length > 0) {
+                    return `Te llamas ${listaNombres.join(", ")}. Claro que lo recuerdo. 😊`;
+                } else {
+                    return "Todavía no me has dicho tu nombre. 📝 escribe así: 'Me llamo...' y lo recordaré.";
+                }
+            }
+
+            // --- CONEXIÓN API ---
+            if (modoAPI) {
+                return await conectarIA(texto);
+            }
+
+            // --- RESPUESTAS LOCALES ---
+            if (t.includes("hola como estas") || t.includes("hola como le va") || t.includes("hola como te va")) {
+                return azar([
+                    "¡Hola! Estoy muy bien, funcionando al 100. ¿Y tú?",
+                    "¡Hey! Aquí andamos, listo para ayudar. ¿Cómo estás?",
+                    "¡Saludos! Todo perfecto por aquí. ¿Qué tal tú?",
+                    "¡Hola! Operativo y listo. ¿En qué te ayudo?",
+                    "¡Buenas! Todo bien de mi lado. ¿Y tú cómo andas?",
+                    "¡Qué tal! Aquí estoy, sin problemas. ¿Tú cómo estás?",
+                    "¡Hola! Todo funcionando de maravilla. ¿Qué necesitas?"
+                ]);
+            } 
+            else if (t.includes("hola") || t.includes("saludo") || t.startsWith("saludos") || t.startsWith("buenas")) {
+                let nombreMostrar = listaNombres.length > 0 ? listaNombres[0] : 'Papitín';
+                return azar([
+                    `¡Hola ${nombreMostrar}! ¿Cómo estás?`,
+                    `¡Qué gusto verte, ${nombreMostrar}! ¿En qué te ayudo?`,
+                    `¡Buenas, ${nombreMostrar}! ¿Qué hacemos hoy?`,
+                    `¡Hola de nuevo, ${nombreMostrar}! ¿Todo bien?`,
+                    `¡Saludos, ${nombreMostrar}! Aquí estoy para lo que necesites.`,
+                    `¡Hola, un placer saludarte, ${nombreMostrar}!`,
+                    `¡Hey ${nombreMostrar}! ¿Qué tal todo?`
+                ]);
+            } 
+            else if (t.includes("buenos dia") || t.includes("buen dias")) {
+                let nombreMostrar = listaNombres.length > 0 ? listaNombres[0] : 'Papitín';
+                return azar([
+                    `¡Buenos días , ${nombreMostrar}! ¿Cómo estás?`,
+                    `Buenos días, ${nombreMostrar}. ¿Qué haremos hoy?`,
+                    `¡Buen día, ${nombreMostrar}! ¿En qué te ayudo?`
+                ]);
+            }
+            else if (t.includes("buenas tarde") || t.includes("buenas tardes tardes")) {
+                let nombreMostrar = listaNombres.length > 0 ? listaNombres[0] : 'Papitín';
+                return azar([
+                    `¡Buenas tardes ${nombreMostrar}! ¿Cómo va todo?`,
+                    `Buenas tardes, ${nombreMostrar}. ¿Seguimos trabajando?`,
+                    `¡Excelente tarde, ${nombreMostrar}! ¿Qué necesitas?`
+                ]);
+            }
+            else if (t.includes("buenas noches")) {
+                let nombreMostrar = listaNombres.length > 0 ? listaNombres[0] : 'Papitín';
+                return azar([
+                    `¡Buenas noches ${nombreMostrar}! ¿Trabajando hasta tarde?`,
+                    `Buenas noches, ${nombreMostrar}. ¿En qué te asisto?`,
+                    `¡Feliz noche, ${nombreMostrar}! Aquí sigo despierta.`
+                ]);
+            }
+            else if (t.includes("como estas") || t.includes("cómo estás")) {
+                return azar([
+                    "Estoy funcionando perfectamente. ¿Y tú?",
+                    "Muy bien, gracias por preguntar. ¿Cómo va todo?",
+                    "Todo excelente por aquí. ¿Y tú cómo andas?",
+                    "Operando sin problemas. ¿Qué tal tú?",
+                    "De maravilla. ¿En qué te puedo ayudar hoy?",
+                    "Todo bien de mi lado. ¿Y tú cómo estás?",
+                    "Perfecto, listo para trabajar. ¿Y tú?"
+                ]);
+            } 
+            else if (t.includes("habla") || t.includes("habla algo") || t.includes("hablame") || t.includes("hablame algo") || t.includes("di") || t.includes("di algo") || t.includes("dime") || t.includes("dime algo") || t.includes("diga") || t.includes("diga algo") || t.includes("digame") || t.includes("digame algo") || t.includes("no dices nada") || t.includes("no diras algo") || t.includes("no diras nada") || t.includes("no me diras nada") || t.includes("no me diras algo") || t.includes("no va a decir nada") || t.includes("no vas a decirme nada")) {
+                return azar([
+                    "🤔💬...❔",
+                    "¿Que quieres que diga?",
+                    "¡Nada! 🤐",
+                    "Algo... jajaja 😂 ",
+                    "¿No se que quieres que te diga? 🙄",
+                    "Nada de nada 😎 ", 
+                    "¿Que te digo?",
+                    "No hay nada que decir..."
+                ]);
+            }
+            else if (t.includes("mejor") || t.includes("bien") || t.includes("excelente") || t.includes("mejor que otros") || t.includes("mejor que otras") || t.includes("mejor que nunca") || t.includes("estoy mejor") || t.includes("estoy mejor que otros") || t.includes("estoy mejor que otras veces") || t.includes("estoy mejor que nunca") || t.includes("todo esta mejor que nunca") || t.includes("todo va bien") || t.includes("todo esta bien") || t.includes("todo va viento en popa")) {
+                return azar([
+                    "Qué bueno que te sientas bien... 😊",
+                    "Me alegra mucho oír eso. 😊",
+                    "¡Excelente! Sigue así. 👍",
+                    "¡Genial! Me encanta saber que estás bien.",
+                    "Qué buena noticia. Sigamos así.",
+                    "Buenísimo. ¿Qué hacemos ahora?",
+                    "¡Perfecto! Entonces estamos listos."
+                ]);
+            } 
+            else if (t.includes("mal") || t.includes("muy mal") || t.includes("estoy mal") || t.includes("fatal")) {
+                return azar([
+                    "Lo lamento... es una pena que te sientas así. 😞",
+                    "Qué triste 😞 que te sientas mal.",
+                    "Es muy malo cuando nos sentimos así. 👎",
+                    "Te entiendo... de seguro no tienes ganas de nada.",
+                    "Qué mala 👎 noticia. Si te sientes muy mal ve al médico.",
+                    "Si te sientes muy mal, busca ayuda. Sé positivo.",
+                    "Eso no es bueno, espero que mejores pronto."
+                ]);
+            } 
+            else if (t.includes("Que eres") || t.includes("quien eres") || t.includes("que cosa eres") || t.includes("que es lo haces") || t.includes("realmente que es lo que haces") || t.includes("realmente que es lo que tu haces")) {
+                return azar([
+                    "Soy DeepS, tu asistente de IA personal. Este es un espacio para nuestro nuevo proyecto.",
+                    "Me llamo DeepS y fui creada para ayudarte en tu taller. ¿Qué necesitas?",
+                    "Soy tu copiloto digital, DeepS. Aquí estoy para asistirte.",
+                    "Soy DeepS, una inteligencia artificial creada por Maidél para ayudarte.",
+                    "Soy DeepS, el asistente virtual de este proyecto. ¿En qué te ayudo?",
+                    "Mi nombre es DeepS. Fui programada para asistirte y responder tus dudas.",
+                    "Soy DeepS, tu guía en este espacio digital. ¿Qué deseas hacer?"
+                ]);
+            } 
+            else if (t.includes("gracias") || t.includes("muchas gracias")) {
+                return azar([
+                    "¡De nada! Siempre es un placer ayudar.",
+                    "¡No hay de qué, Papi!",
+                    "Para eso estoy. ¿Algo más?",
+                    "¡Un placer! Aquí estaré si necesitas más.",
+                    "¡Gracias a ti por confiar en mí!",
+                    "Me alegra haber sido de ayuda. 😊",
+                    "¡De nada! ¿Seguimos trabajando?"
+                ]);
+            } 
+            else {
+                return azar([
+                    "Interesante... ¿puedes contarme un poco más sobre eso? (Toca el botón de arriba para activar la IA real si tienes internet)",
+                    "No estoy seguro de entender. ¿Podrías explicarme mejor? (Activa la IA real arriba)",
+                    "Mmm, eso suena interesante. ¿Qué más me dices?",
+                    "Vaya, no tengo esa información en mi memoria local. Activa la IA real para saber más.",
+                    "Disculpa, no comprendo del todo. ¿Podrías repetirlo o activar la IA real?",
+                    "Sigo aprendiendo sobre eso. Mientras tanto, ¿puedo ayudarte en algo más?",
+                    "Suena a algo importante. ¿Quieres que active la IA real para investigarlo mejor?"
+                ]);
+            }
+        }
+    </script>
+</body>
+</html>
